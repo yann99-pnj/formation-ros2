@@ -188,9 +188,9 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
 <div class=quiz><p>Le robot doit recevoir l'ordre « va à la porte » et pouvoir être arrêté en route. Topic, service ou action ?</p><details><summary>Voir la réponse</summary><p>Une action. La tâche dure, on veut suivre son avancement et pouvoir l'annuler.</p></details></div>
 <div class=quiz><p>Personne n'écoute le topic /scan. Le nœud du LiDAR s'arrête-t-il ?</p><details><summary>Voir la réponse</summary><p>Non. Un émetteur publie sans savoir qui écoute, comme une radio.</p></details></div>
 <div class=end><button type=button class=btn data-done="ros">Terminer la leçon</button><p class=st role=status></p><div class=doors><a class=door href="#accueil"><small>Retour au plan</small>Plan de la formation</a><a class="door nx" href="#linux"><small>Leçon suivante</small>Préparer Linux</a></div></div></div></div></div></article>
-<article id="l-linux" hidden><div class="pad"><div class=les><nav class=side aria-label="Dans cette leçon"><a href="#linux-s1">Choisir ton chemin</a><a href="#linux-s2">Chemin A : installer WSL</a><a href="#linux-s3">Chemin B : basculer sur Ubuntu</a><a href="#linux-s4">Installer ROS 2 et les outils</a><a href="#linux-s5">Régler le terminal</a><a href="#linux-s6">Créer la base de données</a><a href="#linux-s7">Vérifier</a><a href="#linux-s8">Ouvrir plusieurs terminaux</a></nav><div class=txt><h1>Préparer Linux : WSL ou Ubuntu</h1>
+<article id="l-linux" hidden><div class="pad"><div class=les><nav class=side aria-label="Dans cette leçon"><a href="#linux-s1">Choisir ton chemin</a><a href="#linux-s2">Chemin A : installer WSL</a><a href="#linux-s3">Chemin B : basculer sur Ubuntu</a><a href="#linux-s4">Installer ROS 2 et les outils</a><a href="#linux-s5">Régler le terminal</a><a href="#linux-s6">Vérifier</a><a href="#linux-s7">Ouvrir plusieurs terminaux</a></nav><div class=txt><h1>Préparer Linux : WSL ou Ubuntu</h1>
 <p class=lead>ROS 2 vit sur Linux. Si tu es sous Windows, tu as deux chemins : ajouter un Linux <em>dans</em> Windows avec WSL, ou basculer pour de bon sur Ubuntu. Après cette leçon, tout est identique.</p>
-<dl class=cadre><div><dt>À quoi ça sert</dt><dd>Préparer la machine où tournera le robot. On le fait une seule fois.</dd></div><div><dt>À la fin, tu sauras</dt><dd>Ouvrir un terminal Ubuntu, installer ROS 2 et la base de données, vérifier que tout répond.</dd></div><div><dt>Avant de commencer</dt><dd>Un PC avec 8 Go de mémoire et 25 Go libres, une connexion Internet.</dd></div></dl>
+<dl class=cadre><div><dt>À quoi ça sert</dt><dd>Préparer la machine où tournera le robot. On le fait une seule fois.</dd></div><div><dt>À la fin, tu sauras</dt><dd>Ouvrir un terminal Ubuntu, installer ROS 2 et Gazebo, vérifier que tout répond.</dd></div><div><dt>Avant de commencer</dt><dd>Un PC avec 8 Go de mémoire et 25 Go libres, une connexion Internet.</dd></div></dl>
 
 <h2 id="linux-s1">Choisir ton chemin</h2>
 <table class=stack><thead><tr><th></th><th>Chemin A : WSL</th><th>Chemin B : Ubuntu sur le PC</th></tr></thead><tbody>
@@ -264,7 +264,7 @@ sudo apt install -y \
   ros-jazzy-navigation2 ros-jazzy-nav2-simple-commander \
   ros-jazzy-xacro ros-jazzy-joint-state-publisher-gui \
   ros-jazzy-teleop-twist-keyboard ros-jazzy-tf2-tools \
-  liburdfdom-tools postgresql python3-psycopg2 unzip nano
+  liburdfdom-tools unzip nano
 </code></pre></figure>
 <details class="cle cmd" open><summary>Comprendre ces commandes</summary><table class=stack><thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead><tbody>
 <tr><td><code>sudo apt update</code></td><td>À refaire : la liste contient maintenant les paquets de ROS.</td></tr>
@@ -272,7 +272,6 @@ sudo apt install -y \
 <tr><td><code>ros-jazzy-desktop ros-dev-tools</code></td><td>ROS 2, RViz et la tortue, puis les outils pour compiler, dont <code>colcon</code>.</td></tr>
 <tr><td><code>ros-jazzy-ros-gz …-gz-ros2-control</code></td><td>Gazebo Harmonic, et ses liens avec ROS et les moteurs.</td></tr>
 <tr><td><code>…-robot-localization …-slam-toolbox …-navigation2</code></td><td>La position, la carte et la navigation.</td></tr>
-<tr><td><code>postgresql python3-psycopg2</code></td><td>La base de données, et de quoi lui parler en Python.</td></tr>
 <tr><td><code>\ en fin de ligne</code></td><td>La commande continue à la ligne suivante.</td></tr>
 </tbody></table>
 </details>
@@ -281,7 +280,6 @@ sudo apt install -y \
 <figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>cat &gt; ~/.robotnav.sh &lt;&lt; 'EOF'
 source /opt/ros/jazzy/setup.bash
 [ -f ~/robotnav_8_workspace/install/setup.bash ] &amp;&amp; source ~/robotnav_8_workspace/install/setup.bash
-export PGDATABASE=robotnav
 export LC_NUMERIC=C.UTF-8
 export QT_QPA_PLATFORM=xcb
 if grep -qi microsoft /proc/version; then
@@ -290,125 +288,31 @@ fi
 EOF
 grep -q robotnav.sh ~/.bashrc || echo 'source ~/.robotnav.sh' &gt;&gt; ~/.bashrc
 source ~/.bashrc
+mkdir -p ~/maps
 </code></pre></figure>
 <details class="cle cmd" open><summary>Comprendre ces commandes</summary><table class=stack><thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead><tbody>
 <tr><td><code>cat &gt; ~/.robotnav.sh &lt;&lt; 'EOF' … EOF</code></td><td>Écrit dans le fichier tout ce qui se trouve entre les deux <code>EOF</code>. Tu verras souvent cette forme. <code>~</code> est ton dossier personnel.</td></tr>
 <tr><td><code>source /opt/ros/jazzy/setup.bash</code></td><td>Fait connaître ROS au terminal.</td></tr>
 <tr><td><code>[ -f … ] &amp;&amp; source …</code></td><td>Charge aussi ton workspace, s'il existe déjà.</td></tr>
-<tr><td><code>export PGDATABASE=robotnav</code></td><td>Dit à PostgreSQL quelle base ouvrir.</td></tr>
 <tr><td><code>export LC_NUMERIC=C.UTF-8</code></td><td>Impose le point dans les nombres. Avec un Ubuntu en français, la virgule peut déformer le robot dans RViz.</td></tr>
 <tr><td><code>export QT_QPA_PLATFORM=xcb</code></td><td>Choisit le mode d'affichage le plus sûr pour RViz et Gazebo.</td></tr>
 <tr><td><code>if grep -qi microsoft … fi</code></td><td>Sous WSL seulement : la 3D est calculée par le processeur. C'est plus lent, mais Gazebo s'ouvre. Sur un vrai Ubuntu, cette ligne ne fait rien.</td></tr>
 <tr><td><code>grep -q … || echo … &gt;&gt; ~/.bashrc</code></td><td>Ajoute le fichier aux réglages du terminal, une seule fois même si tu relances le bloc.</td></tr>
 <tr><td><code>source ~/.bashrc</code></td><td>Applique tout de suite, sans rouvrir le terminal.</td></tr>
+<tr><td><code>mkdir -p ~/maps</code></td><td>Rien à voir avec les réglages : crée le dossier où tu rangeras tes cartes.</td></tr>
 </tbody></table>
 </details>
-<h2 id="linux-s6">Créer la base de données</h2>
-<p>PostgreSQL est installé, mais il ne te connaît pas encore. On te crée un compte, une base, et deux dossiers :</p>
-<figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>sudo service postgresql start
-sudo -iu postgres createuser "$USER"
-sudo -iu postgres createdb -O "$USER" robotnav
-mkdir -p ~/db ~/maps
-</code></pre></figure>
-<details class="cle cmd" open><summary>Comprendre ces commandes</summary><table class=stack><thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead><tbody>
-<tr><td><code>sudo service postgresql start</code></td><td>Démarre la base. Si elle tourne déjà, la commande ne change rien.</td></tr>
-<tr><td><code>sudo -iu postgres createuser "$USER"</code></td><td><code>postgres</code> est l'administrateur de la base. En son nom, on crée un compte qui porte ton nom Linux, <code>$USER</code>.</td></tr>
-<tr><td><code>sudo -iu postgres createdb -O "$USER" robotnav</code></td><td>Crée la base <code>robotnav</code>. <code>-O</code> (<em>owner</em>) dit qu'elle t'appartient.</td></tr>
-<tr><td><code>mkdir -p ~/db ~/maps</code></td><td>Crée deux dossiers : <code>db</code> pour la base, <code>maps</code> pour les cartes.</td></tr>
-</tbody></table>
-</details>
-<p class=note><strong>Pas de mot de passe ?</strong> Non. PostgreSQL voit que la demande vient de ton compte, sur ce PC, et l'accepte. La base n'est pas ouverte au réseau.</p>
-<p>Ce fichier décrit les tables. On les détaille dans la leçon <a href=#missions>Missions</a> :</p>
-<figure class="file"><figcaption><span>01-schema.sql<small>Terminal, crée le fichier dans db</small></span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code><i class=c>cat &gt; ~/db/01-schema.sql &lt;&lt; 'EOF'
-</i><i class=c>-- Lieux connus du robot, dans le repère map (mètres, radians)</i>
-<i class=k>CREATE</i> <i class=k>TABLE</i> waypoints (
-  id         serial <i class=k>PRIMARY</i> <i class=k>KEY</i>,
-  name       text <i class=k>UNIQUE</i> <i class=k>NOT</i> <i class=k>NULL</i>,
-  x          double precision <i class=k>NOT</i> <i class=k>NULL</i>,
-  y          double precision <i class=k>NOT</i> <i class=k>NULL</i>,
-  yaw        double precision <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>DEFAULT</i> 0,
-  created_at timestamptz <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>DEFAULT</i> now()
-);
-
-<i class=c>-- Une mission est une suite ordonnée de lieux</i>
-<i class=k>CREATE</i> <i class=k>TABLE</i> missions (
-  id   serial <i class=k>PRIMARY</i> <i class=k>KEY</i>,
-  name text <i class=k>UNIQUE</i> <i class=k>NOT</i> <i class=k>NULL</i>
-);
-
-<i class=k>CREATE</i> <i class=k>TABLE</i> mission_steps (
-  mission_id  integer <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>REFERENCES</i> missions <i class=k>ON</i> <i class=k>DELETE</i> <i class=k>CASCADE</i>,
-  position    integer <i class=k>NOT</i> <i class=k>NULL</i>,
-  waypoint_id integer <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>REFERENCES</i> waypoints,
-  <i class=k>PRIMARY</i> <i class=k>KEY</i> (mission_id, position)
-);
-
-<i class=c>-- Historique : chaque exécution, puis chaque étape</i>
-<i class=k>CREATE</i> <i class=k>TABLE</i> runs (
-  id         serial <i class=k>PRIMARY</i> <i class=k>KEY</i>,
-  mission_id integer <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>REFERENCES</i> missions <i class=k>ON</i> <i class=k>DELETE</i> <i class=k>CASCADE</i>,
-  started_at timestamptz <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>DEFAULT</i> now(),
-  ended_at   timestamptz,
-  status     text <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>DEFAULT</i> <i class=s>'en cours'</i>
-);
-
-<i class=k>CREATE</i> <i class=k>TABLE</i> run_steps (
-  run_id     integer <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>REFERENCES</i> runs <i class=k>ON</i> <i class=k>DELETE</i> <i class=k>CASCADE</i>,
-  position   integer <i class=k>NOT</i> <i class=k>NULL</i>,
-  waypoint   text <i class=k>NOT</i> <i class=k>NULL</i>,
-  status     text <i class=k>NOT</i> <i class=k>NULL</i>,
-  duration_s double precision <i class=k>NOT</i> <i class=k>NULL</i>,
-  <i class=k>PRIMARY</i> <i class=k>KEY</i> (run_id, position)
-);
-
-<i class=k>INSERT</i> <i class=k>INTO</i> waypoints (name, x, y, yaw) <i class=k>VALUES</i>
-  (<i class=s>'base'</i>,     0.0,  0.0,  0.0),
-  (<i class=s>'stockage'</i>, 3.2,  0.3, -1.57),
-  (<i class=s>'poste'</i>,   -2.8, -0.5,  3.14);
-
-<i class=k>INSERT</i> <i class=k>INTO</i> missions (name) <i class=k>VALUES</i> (<i class=s>'ronde'</i>);
-
-<i class=k>INSERT</i> <i class=k>INTO</i> mission_steps (mission_id, position, waypoint_id)
-<i class=k>SELECT</i> m.id, s.position, w.id
-<i class=k>FROM</i> (<i class=k>VALUES</i> (1, <i class=s>'stockage'</i>), (2, <i class=s>'poste'</i>), (3, <i class=s>'base'</i>)) <i class=k>AS</i> s(position, name)
-<i class=k>JOIN</i> waypoints w <i class=k>ON</i> w.name = s.name
-<i class=k>CROSS</i> <i class=k>JOIN</i> missions m
-<i class=k>WHERE</i> m.name = <i class=s>'ronde'</i>;
-<i class=c>EOF</i>
-</code></pre><button type="button" class="more">Afficher tout le fichier</button></figure>
-<details class=cle open><summary>Comprendre ce fichier, morceau par morceau</summary><table class=stack><thead><tr><th>Dans le fichier</th><th>Ce que ça veut dire</th></tr></thead><tbody>
-<tr><td><code>CREATE TABLE waypoints</code></td><td>Crée un tableau. Chaque ligne sera un lieu : nom, x, y et orientation.</td></tr>
-<tr><td><code>PRIMARY KEY</code></td><td>Le numéro unique de chaque ligne.</td></tr>
-<tr><td><code>REFERENCES waypoints</code></td><td>Un lien : une étape de mission doit pointer vers un lieu qui existe.</td></tr>
-<tr><td><code>INSERT INTO … VALUES</code></td><td>Ajoute les trois premiers lieux et la mission « ronde ».</td></tr>
-</tbody></table>
-</details>
-
-<figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>psql -f ~/db/01-schema.sql
-</code></pre></figure>
-<details class="cle cmd" open><summary>Comprendre cette commande</summary><table class=stack><thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead><tbody>
-<tr><td><code>psql -f ~/db/01-schema.sql</code></td><td><code>psql</code> parle à la base. <code>-f</code> lui fait exécuter tout le fichier. À lancer <strong>une seule fois</strong> : la deuxième, il dirait que les tables existent déjà.</td></tr>
-</tbody></table>
-</details>
-<h2 id="linux-s7">Vérifier</h2>
+<h2 id="linux-s6">Vérifier</h2>
 <figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>echo $ROS_DISTRO
 gz sim --versions
-psql -c "SELECT name, x, y FROM waypoints"
 </code></pre></figure>
 <details class="cle cmd" open><summary>Comprendre ces commandes</summary><table class=stack><thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead><tbody>
 <tr><td><code>echo $ROS_DISTRO</code></td><td>Affiche la version de ROS connue du terminal. Une ligne vide veut dire que ROS n'est pas chargé.</td></tr>
 <tr><td><code>gz sim --versions</code></td><td>Affiche la version de Gazebo.</td></tr>
-<tr><td><code>psql -c "SELECT name, x, y FROM waypoints"</code></td><td>Interroge la base et montre les trois lieux créés par <code>01-schema.sql</code>.</td></tr>
 </tbody></table>
 </details>
 <figure class="see"><figcaption><span>Résultat attendu</span></figcaption><pre tabindex="0"><code>jazzy
 8.x.x
-   name   |  x   |  y
-----------+------+------
- base     |    0 |    0
- stockage |  3.2 |  0.3
- poste    | -2.8 | -0.5
-(3 rows)
 </code></pre></figure>
 <p>Le numéro de Gazebo commence par 8 ; la suite dépend des mises à jour. Teste enfin l'affichage :</p>
 <figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>rviz2
@@ -417,20 +321,19 @@ psql -c "SELECT name, x, y FROM waypoints"
 <tr><td><code>rviz2</code></td><td>Ouvre RViz. Une fenêtre avec une grille doit apparaître, sous Windows aussi. Ferme-la, puis fais Ctrl+C dans le terminal.</td></tr>
 </tbody></table>
 </details>
-<h2 id="linux-s8">Ouvrir plusieurs terminaux</h2>
+<h2 id="linux-s7">Ouvrir plusieurs terminaux</h2>
 <p>La suite demande souvent deux, trois ou quatre terminaux en même temps. Quand une leçon dit « Terminal 2 », ouvre-en un nouveau :</p>
 <ul><li><strong>WSL</strong> : dans l'application Terminal de Windows, clique sur la petite flèche à côté des onglets et choisis <strong>Ubuntu 24.04</strong>.</li><li><strong>Ubuntu</strong> : Ctrl+Alt+T pour une fenêtre, Ctrl+Maj+T pour un onglet.</li></ul>
 <p>Pour arrêter un programme, fais Ctrl+C dans <em>son</em> terminal.</p>
 <div class=quiz><p>Pourquoi écrire <code>-d Ubuntu-24.04</code> plutôt que <code>wsl --install</code> tout court ?</p><details><summary>Voir la réponse</summary><p>Sans précision, WSL installe l'Ubuntu par défaut, qui peut être une autre version. ROS 2 Jazzy a besoin de la 24.04.</p></details></div><div class=end><button type=button class=btn data-done="linux">Terminer la leçon</button><p class=st role=status></p><div class=doors><a class=door href="#ros"><small>Leçon précédente</small>C’est quoi, ROS ?</a><a class="door nx" href="#persistance"><small>Leçon suivante</small>Fichiers et sauvegardes</a></div></div></div></div></div></article>
-<article id="l-persistance" hidden><div class="pad"><div class=les><nav class=side aria-label="Dans cette leçon"><a href="#persistance-s1">Où est quoi</a><a href="#persistance-s2">Ouvrir tes fichiers</a><a href="#persistance-s3">Prouver que la base se souvient</a><a href="#persistance-s4">Sauvegarder</a><a href="#persistance-s5">La commande à ne pas lancer</a></nav><div class=txt><h1>Tes fichiers et tes sauvegardes</h1>
+<article id="l-persistance" hidden><div class="pad"><div class=les><nav class=side aria-label="Dans cette leçon"><a href="#persistance-s1">Où est quoi</a><a href="#persistance-s2">Ouvrir tes fichiers</a><a href="#persistance-s3">Prouver que tes fichiers restent</a><a href="#persistance-s4">Sauvegarder</a><a href="#persistance-s5">La commande à ne pas lancer</a></nav><div class=txt><h1>Tes fichiers et tes sauvegardes</h1>
 <p class=lead>Tout ton travail est dans ton dossier personnel Linux. Il reste là quand tu éteins le PC. Reste à savoir où il est, et à en garder une copie ailleurs.</p>
-<dl class=cadre><div><dt>À quoi ça sert</dt><dd>Savoir où est ton travail, pour ne jamais le perdre.</dd></div><div><dt>À la fin, tu sauras</dt><dd>Ouvrir tes fichiers avec VS Code, et sauvegarder ton code, tes cartes et la base.</dd></div><div><dt>Avant de commencer</dt><dd>La leçon Linux terminée.</dd></div></dl>
+<dl class=cadre><div><dt>À quoi ça sert</dt><dd>Savoir où est ton travail, pour ne jamais le perdre.</dd></div><div><dt>À la fin, tu sauras</dt><dd>Ouvrir tes fichiers avec VS Code, et sauvegarder ton code et tes cartes.</dd></div><div><dt>Avant de commencer</dt><dd>La leçon Linux terminée.</dd></div></dl>
 
 <h2 id="persistance-s1">Où est quoi</h2>
 <table class=stack><thead><tr><th>Contenu</th><th>Où</th><th>À sauvegarder ?</th></tr></thead><tbody>
 <tr><td>Ton code</td><td><code>~/robotnav_8_workspace/src</code></td><td><strong>Oui</strong></td></tr>
 <tr><td>Tes cartes</td><td><code>~/maps</code></td><td><strong>Oui</strong></td></tr>
-<tr><td>La base</td><td>Gérée par PostgreSQL</td><td><strong>Oui</strong>, avec <code>pg_dump</code></td></tr>
 <tr><td>La compilation</td><td><code>build</code>, <code>install</code>, <code>log</code></td><td>Non : <code>colcon build</code> la refait</td></tr>
 <tr><td>Les essais</td><td><code>/tmp</code></td><td>Non : ce dossier peut être vidé</td></tr>
 </tbody></table>
@@ -448,12 +351,12 @@ code .
 </tbody></table>
 </details>
 <p>Pour voir le même dossier dans l'explorateur de fichiers de Windows, tape <code>explorer.exe .</code> dans le terminal WSL. C'est aussi le moyen de copier un fichier de Windows vers Linux.</p>
-<h2 id="persistance-s3">Prouver que la base se souvient</h2>
-<p>On ajoute un lieu, on éteint Linux, puis on regarde ce qui reste.</p>
-<figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>psql -c "INSERT INTO waypoints (name, x, y) VALUES ('preuve', 1, 1)"
+<h2 id="persistance-s3">Prouver que tes fichiers restent</h2>
+<p>On écrit un fichier, on éteint Linux, puis on regarde s'il est là.</p>
+<figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>echo "je suis là" &gt; ~/maps/preuve.txt
 </code></pre></figure>
 <details class="cle cmd" open><summary>Comprendre cette commande</summary><table class=stack><thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead><tbody>
-<tr><td><code>psql -c "INSERT INTO waypoints …"</code></td><td><code>psql -c</code> envoie une requête à la base. <code>INSERT</code> ajoute une ligne.</td></tr>
+<tr><td><code>echo "je suis là" &gt; ~/maps/preuve.txt</code></td><td><code>echo</code> écrit un texte. <code>&gt;</code> l'envoie dans un fichier au lieu de l'écran.</td></tr>
 </tbody></table>
 </details>
 <p>Sur Ubuntu, redémarre le PC. Sous WSL, éteins Linux depuis Windows, puis rouvre-le :</p>
@@ -465,34 +368,24 @@ wsl -d Ubuntu-24.04 --cd ~
 <tr><td><code>wsl -d Ubuntu-24.04 --cd ~</code></td><td>Rouvre Ubuntu, dans ton dossier personnel.</td></tr>
 </tbody></table>
 </details>
-<figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>psql -c "SELECT name FROM waypoints"
-psql -c "DELETE FROM waypoints WHERE name = 'preuve'"
+<figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>cat ~/maps/preuve.txt
+rm ~/maps/preuve.txt
 </code></pre></figure>
 <details class="cle cmd" open><summary>Comprendre ces commandes</summary><table class=stack><thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead><tbody>
-<tr><td><code>psql -c "SELECT name FROM waypoints"</code></td><td><code>SELECT</code> lit la table. La ligne « preuve » est toujours là.</td></tr>
-<tr><td><code>psql -c "DELETE FROM waypoints WHERE name = 'preuve'"</code></td><td>Fait le ménage. Sans <code>WHERE</code>, toute la table serait vidée.</td></tr>
+<tr><td><code>cat ~/maps/preuve.txt</code></td><td>Affiche le contenu du fichier.</td></tr>
+<tr><td><code>rm ~/maps/preuve.txt</code></td><td>(<em>remove</em>) Supprime le fichier d'essai.</td></tr>
 </tbody></table>
 </details>
-<figure class="see"><figcaption><span>Résultat attendu</span></figcaption><pre tabindex="0"><code>   name
-----------
- base
- stockage
- poste
- preuve
-(4 rows)
-
-DELETE 1
+<figure class="see"><figcaption><span>Résultat attendu</span></figcaption><pre tabindex="0"><code>je suis là
 </code></pre></figure>
 <h2 id="persistance-s4">Sauvegarder</h2>
 <p>Ces commandes rangent tout dans un seul fichier :</p>
 <figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>cd ~
-pg_dump robotnav &gt; ~/db/sauvegarde.sql
-tar czf ~/sauvegarde-robotnav.tar.gz robotnav_8_workspace/src maps db
+tar czf ~/sauvegarde-robotnav.tar.gz robotnav_8_workspace/src maps
 </code></pre></figure>
 <details class="cle cmd" open><summary>Comprendre ces commandes</summary><table class=stack><thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead><tbody>
 <tr><td><code>cd ~</code></td><td>Revient dans ton dossier personnel.</td></tr>
-<tr><td><code>pg_dump robotnav &gt; ~/db/sauvegarde.sql</code></td><td>Copie toute la base dans un fichier texte.</td></tr>
-<tr><td><code>tar czf ~/sauvegarde-robotnav.tar.gz …</code></td><td>Réunit ton code, tes cartes et la base dans une archive compressée.</td></tr>
+<tr><td><code>tar czf ~/sauvegarde-robotnav.tar.gz …</code></td><td>Réunit ton code et tes cartes dans une archive compressée.</td></tr>
 </tbody></table>
 </details>
 <p>Une copie sur le même disque ne protège pas d'une panne : mets l'archive sur une clé USB ou en ligne. Sous WSL, <code>explorer.exe .</code> ouvre le dossier où elle se trouve.</p>
@@ -3465,14 +3358,123 @@ ros2 run ros_gz_sim create -file /tmp/caisse.sdf -name caisse_surprise -x 1.5 -y
 <h2 id="obstacles-s1">Si tout le passage est bloqué</h2>
 <p>Nav2 vide ses costmaps, recule, tourne sur place, attend, puis réessaie. S'il n'y a vraiment aucun chemin, le but finit par <code>ABORTED</code> : le robot s'arrête au lieu de forcer.</p>
 <div class=quiz><p>Le LiDAR est à 19 cm du sol. Voit-il un carton de 10 cm de haut ?</p><details><summary>Voir la réponse</summary><p>Non. Un LiDAR 2D ne voit que son plan. Il faut un capteur plus bas ou une caméra de profondeur.</p></details></div><div class=end><button type=button class=btn data-done="obstacles">Terminer la leçon</button><p class=st role=status></p><div class=doors><a class=door href="#nav"><small>Leçon précédente</small>Navigation autonome (Nav2)</a><a class="door nx" href="#missions"><small>Leçon suivante</small>Missions en base de données</a></div></div></div></div></div></article>
-<article id="l-missions" hidden><div class="pad"><div class=les><nav class=side aria-label="Dans cette leçon"><a href="#missions-s1">Le paquet <code>robotnav_missions</code></a><a href="#missions-s2">Lancer une mission</a><a href="#missions-s3">Ajouter tes lieux</a><a href="#missions-s4">Tester la persistance</a></nav><div class=txt><h1>Enregistrer des lieux et des missions dans PostgreSQL</h1>
+<article id="l-missions" hidden><div class="pad"><div class=les><nav class=side aria-label="Dans cette leçon"><a href="#missions-s1">Installer la base</a><a href="#missions-s2">Le paquet <code>robotnav_missions</code></a><a href="#missions-s3">Lancer une mission</a><a href="#missions-s4">Ajouter tes lieux</a><a href="#missions-s5">Vérifier et sauvegarder</a></nav><div class=txt><h1>Enregistrer des lieux et des missions dans PostgreSQL</h1>
 <p class=lead>La base est utile dès que tu veux nommer des lieux, rejouer un parcours ou savoir ce qui s'est passé hier. ROS, lui, oublie tout à l'arrêt.</p>
 <dl class=cadre><div><dt>À quoi ça sert</dt><dd>Donner des noms aux lieux et garder un historique.</dd></div><div><dt>À la fin, tu sauras</dt><dd>Lancer une suite de buts et consulter les résultats.</dd></div><div><dt>Avant de commencer</dt><dd>La simulation et la navigation lancées.</dd></div></dl>
 
 <ol class=flow><li><b>waypoints</b>les lieux : nom, x, y, orientation</li><li><b>missions, mission_<wbr>steps</b>des suites de lieux</li><li><b>run_<wbr>mission</b>envoie chaque lieu à Nav2</li><li><b>runs, run_<wbr>steps</b>l'historique et les durées</li></ol>
-<p>Les tables ont été créées dans la leçon <a href=#linux>Préparer Linux</a>, avec trois lieux et une mission « ronde ». La variable <code>PGDATABASE</code> de <code>~/.robotnav.sh</code> donne le nom de la base, et PostgreSQL reconnaît ton compte : aucun mot de passe dans le code Python.</p>
+<p>Jusqu'ici, ton robot n'avait pas besoin de base de données. On l'installe donc maintenant, au moment où elle sert.</p>
 <p>Ne mets pas les scans du LiDAR dans cette base : elle deviendrait énorme. Pour ça, ROS a <code>ros2 bag</code>.</p>
-<h2 id="missions-s1">Le paquet <code>robotnav_missions</code></h2>
+<h2 id="missions-s1">Installer la base</h2>
+<p>Fais cette partie dans un seul terminal, de haut en bas.</p>
+<figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>sudo apt update
+sudo apt install -y postgresql python3-psycopg2
+</code></pre></figure>
+<details class="cle cmd" open><summary>Comprendre ces commandes</summary><table class=stack><thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead><tbody>
+<tr><td><code>sudo apt update</code></td><td>Relit la liste des logiciels disponibles.</td></tr>
+<tr><td><code>sudo apt install -y postgresql python3-psycopg2</code></td><td>Installe PostgreSQL, puis <code>psycopg2</code>, qui permet à Python de lui parler.</td></tr>
+</tbody></table>
+</details>
+<p>PostgreSQL est installé, mais il ne te connaît pas encore. On te crée un compte et une base :</p>
+<figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>sudo service postgresql start
+sudo -iu postgres createuser "$USER"
+sudo -iu postgres createdb -O "$USER" robotnav
+grep -q PGDATABASE ~/.robotnav.sh || echo 'export PGDATABASE=robotnav' &gt;&gt; ~/.robotnav.sh
+source ~/.robotnav.sh
+mkdir -p ~/db
+</code></pre></figure>
+<details class="cle cmd" open><summary>Comprendre ces commandes</summary><table class=stack><thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead><tbody>
+<tr><td><code>sudo service postgresql start</code></td><td>Démarre la base. Si elle tourne déjà, la commande ne change rien.</td></tr>
+<tr><td><code>sudo -iu postgres createuser "$USER"</code></td><td><code>postgres</code> est l'administrateur de la base. En son nom, on crée un compte qui porte ton nom Linux, <code>$USER</code>.</td></tr>
+<tr><td><code>sudo -iu postgres createdb -O "$USER" robotnav</code></td><td>Crée la base <code>robotnav</code>. <code>-O</code> (<em>owner</em>) dit qu'elle t'appartient.</td></tr>
+<tr><td><code>grep -q … || echo … &gt;&gt; ~/.robotnav.sh</code></td><td>Ajoute à tes réglages le nom de la base à ouvrir, une seule fois.</td></tr>
+<tr><td><code>source ~/.robotnav.sh</code></td><td>Applique ce réglage à ce terminal. Ceux qui sont déjà ouverts ne le connaissent pas.</td></tr>
+<tr><td><code>mkdir -p ~/db</code></td><td>Crée le dossier qui recevra le fichier des tables.</td></tr>
+</tbody></table>
+</details>
+<p class=note><strong>Pas de mot de passe ?</strong> Non. PostgreSQL voit que la demande vient de ton compte, sur ce PC, et l'accepte. La base n'est pas ouverte au réseau, et aucun mot de passe ne traîne dans le code Python.</p>
+<p>Ce fichier décrit les tables, trois lieux et une mission nommée « ronde » :</p>
+<figure class="file"><figcaption><span>01-schema.sql<small>Terminal, crée le fichier dans db</small></span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code><i class=c>cat &gt; ~/db/01-schema.sql &lt;&lt; 'EOF'
+</i><i class=c>-- Lieux connus du robot, dans le repère map (mètres, radians)</i>
+<i class=k>CREATE</i> <i class=k>TABLE</i> waypoints (
+  id         serial <i class=k>PRIMARY</i> <i class=k>KEY</i>,
+  name       text <i class=k>UNIQUE</i> <i class=k>NOT</i> <i class=k>NULL</i>,
+  x          double precision <i class=k>NOT</i> <i class=k>NULL</i>,
+  y          double precision <i class=k>NOT</i> <i class=k>NULL</i>,
+  yaw        double precision <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>DEFAULT</i> 0,
+  created_at timestamptz <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>DEFAULT</i> now()
+);
+
+<i class=c>-- Une mission est une suite ordonnée de lieux</i>
+<i class=k>CREATE</i> <i class=k>TABLE</i> missions (
+  id   serial <i class=k>PRIMARY</i> <i class=k>KEY</i>,
+  name text <i class=k>UNIQUE</i> <i class=k>NOT</i> <i class=k>NULL</i>
+);
+
+<i class=k>CREATE</i> <i class=k>TABLE</i> mission_steps (
+  mission_id  integer <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>REFERENCES</i> missions <i class=k>ON</i> <i class=k>DELETE</i> <i class=k>CASCADE</i>,
+  position    integer <i class=k>NOT</i> <i class=k>NULL</i>,
+  waypoint_id integer <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>REFERENCES</i> waypoints,
+  <i class=k>PRIMARY</i> <i class=k>KEY</i> (mission_id, position)
+);
+
+<i class=c>-- Historique : chaque exécution, puis chaque étape</i>
+<i class=k>CREATE</i> <i class=k>TABLE</i> runs (
+  id         serial <i class=k>PRIMARY</i> <i class=k>KEY</i>,
+  mission_id integer <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>REFERENCES</i> missions <i class=k>ON</i> <i class=k>DELETE</i> <i class=k>CASCADE</i>,
+  started_at timestamptz <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>DEFAULT</i> now(),
+  ended_at   timestamptz,
+  status     text <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>DEFAULT</i> <i class=s>'en cours'</i>
+);
+
+<i class=k>CREATE</i> <i class=k>TABLE</i> run_steps (
+  run_id     integer <i class=k>NOT</i> <i class=k>NULL</i> <i class=k>REFERENCES</i> runs <i class=k>ON</i> <i class=k>DELETE</i> <i class=k>CASCADE</i>,
+  position   integer <i class=k>NOT</i> <i class=k>NULL</i>,
+  waypoint   text <i class=k>NOT</i> <i class=k>NULL</i>,
+  status     text <i class=k>NOT</i> <i class=k>NULL</i>,
+  duration_s double precision <i class=k>NOT</i> <i class=k>NULL</i>,
+  <i class=k>PRIMARY</i> <i class=k>KEY</i> (run_id, position)
+);
+
+<i class=k>INSERT</i> <i class=k>INTO</i> waypoints (name, x, y, yaw) <i class=k>VALUES</i>
+  (<i class=s>'base'</i>,     0.0,  0.0,  0.0),
+  (<i class=s>'stockage'</i>, 3.2,  0.3, -1.57),
+  (<i class=s>'poste'</i>,   -2.8, -0.5,  3.14);
+
+<i class=k>INSERT</i> <i class=k>INTO</i> missions (name) <i class=k>VALUES</i> (<i class=s>'ronde'</i>);
+
+<i class=k>INSERT</i> <i class=k>INTO</i> mission_steps (mission_id, position, waypoint_id)
+<i class=k>SELECT</i> m.id, s.position, w.id
+<i class=k>FROM</i> (<i class=k>VALUES</i> (1, <i class=s>'stockage'</i>), (2, <i class=s>'poste'</i>), (3, <i class=s>'base'</i>)) <i class=k>AS</i> s(position, name)
+<i class=k>JOIN</i> waypoints w <i class=k>ON</i> w.name = s.name
+<i class=k>CROSS</i> <i class=k>JOIN</i> missions m
+<i class=k>WHERE</i> m.name = <i class=s>'ronde'</i>;
+<i class=c>EOF</i>
+</code></pre><button type="button" class="more">Afficher tout le fichier</button></figure>
+<details class=cle open><summary>Comprendre ce fichier, morceau par morceau</summary><table class=stack><thead><tr><th>Dans le fichier</th><th>Ce que ça veut dire</th></tr></thead><tbody>
+<tr><td><code>CREATE TABLE waypoints</code></td><td>Crée un tableau. Chaque ligne sera un lieu : nom, x, y et orientation.</td></tr>
+<tr><td><code>PRIMARY KEY</code></td><td>Le numéro unique de chaque ligne.</td></tr>
+<tr><td><code>REFERENCES waypoints</code></td><td>Un lien : une étape de mission doit pointer vers un lieu qui existe.</td></tr>
+<tr><td><code>INSERT INTO … VALUES</code></td><td>Ajoute les trois premiers lieux et la mission « ronde ».</td></tr>
+</tbody></table>
+</details>
+
+<figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>psql -f ~/db/01-schema.sql
+psql -c "SELECT name, x, y FROM waypoints"
+</code></pre></figure>
+<details class="cle cmd" open><summary>Comprendre ces commandes</summary><table class=stack><thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead><tbody>
+<tr><td><code>psql -f ~/db/01-schema.sql</code></td><td><code>psql</code> parle à la base. <code>-f</code> lui fait exécuter tout le fichier. À lancer <strong>une seule fois</strong> : la deuxième, il dirait que les tables existent déjà.</td></tr>
+<tr><td><code>psql -c "SELECT name, x, y FROM waypoints"</code></td><td><code>-c</code> envoie une seule requête. <code>SELECT</code> lit la table des lieux.</td></tr>
+</tbody></table>
+</details>
+<figure class="see"><figcaption><span>Résultat attendu</span></figcaption><pre tabindex="0"><code>   name   |  x   |  y
+----------+------+------
+ base     |    0 |    0
+ stockage |  3.2 |  0.3
+ poste    | -2.8 | -0.5
+(3 rows)
+</code></pre></figure>
+<h2 id="missions-s2">Le paquet <code>robotnav_missions</code></h2>
 <figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>cd ~/robotnav_8_workspace/src
 ros2 pkg create --build-type ament_python --license Apache-2.0 robotnav_missions
 </code></pre></figure>
@@ -3671,8 +3673,8 @@ STATUS = {TaskResult.SUCCEEDED: <i class=s>'réussie'</i>,
 </tbody></table>
 </details>
 
-<h2 id="missions-s2">Lancer une mission</h2>
-<p>La simulation et la navigation doivent tourner (deux premiers terminaux de la leçon <a href=#nav>Navigation</a>).</p>
+<h2 id="missions-s3">Lancer une mission</h2>
+<p>La simulation et la navigation doivent tourner (deux premiers terminaux de la leçon <a href=#nav>Navigation</a>). Pour les terminaux 3 et 4, ouvre-en de <strong>nouveaux</strong> : ils connaîtront la base.</p>
 <figure class="term"><figcaption><span>Terminal 3</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>cd ~/robotnav_8_workspace
 colcon build --symlink-install
 source install/setup.bash
@@ -3701,7 +3703,7 @@ ros2 run robotnav_missions run_mission ronde
   1 |        3 | base     | réussie |       15
 (3 rows)
 </code></pre></figure>
-<h2 id="missions-s3">Ajouter tes lieux</h2>
+<h2 id="missions-s4">Ajouter tes lieux</h2>
 <figure class="term"><figcaption><span>Terminal 3</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>ros2 run robotnav_missions waypoint_recorder
 </code></pre></figure>
 <details class="cle cmd" open><summary>Comprendre cette commande</summary><table class=stack><thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead><tbody>
@@ -3726,8 +3728,19 @@ ros2 run robotnav_missions run_mission courte
 </tbody></table>
 </details>
 
-<h2 id="missions-s4">Tester la persistance</h2>
+<h2 id="missions-s5">Vérifier et sauvegarder</h2>
 <p>Arrête tout avec Ctrl+C. Redémarre Ubuntu, ou fais <code>wsl --shutdown</code> dans PowerShell si tu utilises WSL. Rouvre un terminal et relance la requête de l'historique : tout est encore là.</p>
+<p>Ta sauvegarde de la leçon <a href="#persistance-s4">Sauvegardes</a> ne contient pas la base. Refais-la avec elle :</p>
+<figure class="term"><figcaption><span>Terminal</span><button type="button" class="copy">Copier</button></figcaption><pre tabindex="0"><code>cd ~
+pg_dump robotnav &gt; ~/db/sauvegarde.sql
+tar czf ~/sauvegarde-robotnav.tar.gz robotnav_8_workspace/src maps db
+</code></pre></figure>
+<details class="cle cmd" open><summary>Comprendre ces commandes</summary><table class=stack><thead><tr><th>Commande</th><th>Ce qu'elle fait</th></tr></thead><tbody>
+<tr><td><code>cd ~</code></td><td>Revient dans ton dossier personnel.</td></tr>
+<tr><td><code>pg_dump robotnav &gt; ~/db/sauvegarde.sql</code></td><td>Copie toute la base dans un fichier texte.</td></tr>
+<tr><td><code>tar czf ~/sauvegarde-robotnav.tar.gz …</code></td><td>Refait l'archive, avec le code, les cartes et la base.</td></tr>
+</tbody></table>
+</details>
 <div class=quiz><p>Pourquoi modifier ~/db/01-schema.sql ne change-t-il pas ta base ?</p><details><summary>Voir la réponse</summary><p>PostgreSQL ne surveille pas ce fichier : il a servi une seule fois, quand tu as lancé psql -f. Pour une base existante, utilise ALTER TABLE avec psql.</p></details></div><div class=end><button type=button class=btn data-done="missions">Terminer la leçon</button><p class=st role=status></p><div class=doors><a class=door href="#obstacles"><small>Leçon précédente</small>Obstacles imprévus</a><a class="door nx" href="#demarrage"><small>Leçon suivante</small>Tout démarrer d’un coup</a></div></div></div></div></div></article>
 <article id="l-demarrage" hidden><div class="pad"><div class=les><nav class=side aria-label="Dans cette leçon"><a href="#demarrage-s1">Ta routine quotidienne</a><a href="#demarrage-s2">Contrôle final</a><a href="#demarrage-s3">Pour aller plus loin</a><a href="#demarrage-s4">Documentation officielle</a></nav><div class=txt><h1>Démarrer tout le robot en une commande</h1>
 <p class=lead>Un seul launch, deux modes : <code>slam</code> pour cartographier, <code>nav</code> pour naviguer.</p>
@@ -5019,7 +5032,8 @@ Distance minimale entre les centres : 0.53 m (contact à 0.26 m)
 <div><h3>Gazebo reste noir ou se ferme</h3><p>Sous WSL, <code>echo $LIBGL_ALWAYS_SOFTWARE</code> doit afficher <code>1</code>. Sur Ubuntu, installe le pilote de ta carte graphique avec « Pilotes additionnels », ou essaie <code>export LIBGL_ALWAYS_SOFTWARE=1</code>.</p></div>
 <div><h3>Tout est très lent</h3><p>Ferme la fenêtre Gazebo (<code>gui:=false</code>). WSL n'utilise qu'une partie de la mémoire : elle se règle dans le fichier <code>.wslconfig</code> de ton dossier Windows. Si ça ne suffit pas, passe à <a href="#linux-s3">Ubuntu sur le PC</a>.</p></div>
 <div><h3><code>psql</code> : <code>connection to server on socket … failed</code></h3><p>La base est arrêtée. Lance <code>sudo service postgresql start</code>.</p></div>
-<div><h3><code>role "…" does not exist</code> ou <code>relation "waypoints" does not exist</code></h3><p>Ton compte ou les tables manquent. Reprends <a href="#linux-s6">Créer la base de données</a>.</p></div>
+<div><h3><code>role "…" does not exist</code> ou <code>relation "waypoints" does not exist</code></h3><p>Ton compte ou les tables manquent. Reprends <a href="#missions-s1">Installer la base</a>.</p></div>
+<div><h3><code>psql</code> : <code>database "…" does not exist</code></h3><p>Si le nom affiché est le tien, ce terminal ne sait pas quelle base ouvrir. Lance <code>source ~/.robotnav.sh</code>, ou ouvre un nouveau terminal.</p></div>
 <div><h3>Tu vois les robots de tes voisins</h3><p>Sur un même réseau, tous les ROS se parlent. Choisis chacun un numéro différent, de 1 à 101, et ajoute-le à <code>~/.robotnav.sh</code> : <code>export ROS_DOMAIN_ID=7</code>. Rouvre tous tes terminaux.</p></div>
 </div>
 <h2 id="depannage-s2">Paquets et nœuds</h2>
@@ -5054,7 +5068,7 @@ Distance minimale entre les centres : 0.53 m (contact à 0.26 m)
 <article id="l-glossaire" hidden><div class="pad"><div class=les><nav class=side aria-label="Dans cette leçon"><a href="#glossaire-s1">Les programmes</a><a href="#glossaire-s2">Les échanges</a><a href="#glossaire-s3">Le robot et ses repères</a><a href="#glossaire-s4">Voir et simuler</a><a href="#glossaire-s5">Bouger et se situer</a><a href="#glossaire-s6">L'autonomie</a></nav><div class=txt><h1>Glossaire</h1>
 <p class=lead>Un mot t'échappe ? Il est ici, en une phrase, avec la leçon qui l'explique.</p>
 <h2 id="glossaire-s1">Les programmes</h2>
-<dl class=glos><div><dt>Ubuntu</dt><dd>Le Linux sur lequel ROS 2 s'installe. Ici, la version 24.04. <a href="#linux">Voir la leçon</a></dd></div><div><dt>WSL</dt><dd>Un Linux qui tourne à l'intérieur de Windows. <a href="#linux">Voir la leçon</a></dd></div><div><dt>Terminal</dt><dd>La fenêtre où tu tapes les commandes. <a href="#linux">Voir la leçon</a></dd></div><div><dt>Nœud</dt><dd>Un programme ROS en marche, avec un seul rôle. <a href="#noeuds">Voir la leçon</a></dd></div><div><dt>Paquet</dt><dd>Un dossier qui regroupe le code et les fichiers d'un même sujet. <a href="#fichiers">Voir la leçon</a></dd></div><div><dt>Workspace</dt><dd>Le dossier qui contient tous tes paquets. <a href="#workspace">Voir la leçon</a></dd></div><div><dt>colcon</dt><dd>L'outil qui compile les paquets de <code>src</code> vers <code>install</code>. <a href="#workspace">Voir la leçon</a></dd></div><div><dt>Source</dt><dd>Lire <code>setup.bash</code>, pour que le terminal connaisse tes paquets. <a href="#workspace">Voir la leçon</a></dd></div><div><dt>Launch</dt><dd>Un fichier qui démarre plusieurs nœuds en une commande. <a href="#fichiers">Voir la leçon</a></dd></div><div><dt>Paramètre</dt><dd>Un réglage d'un nœud, souvent écrit dans un fichier YAML. <a href="#fichiers">Voir la leçon</a></dd></div></dl>
+<dl class=glos><div><dt>Ubuntu</dt><dd>Le Linux sur lequel ROS 2 s'installe. Ici, la version 24.04. <a href="#linux">Voir la leçon</a></dd></div><div><dt>WSL</dt><dd>Un Linux qui tourne à l'intérieur de Windows. <a href="#linux">Voir la leçon</a></dd></div><div><dt>Terminal</dt><dd>La fenêtre où tu tapes les commandes. <a href="#linux">Voir la leçon</a></dd></div><div><dt>Nœud</dt><dd>Un programme ROS en marche, avec un seul rôle. <a href="#noeuds">Voir la leçon</a></dd></div><div><dt>Paquet</dt><dd>Un dossier qui regroupe le code et les fichiers d'un même sujet. <a href="#fichiers">Voir la leçon</a></dd></div><div><dt>Workspace</dt><dd>Le dossier qui contient tous tes paquets. <a href="#workspace">Voir la leçon</a></dd></div><div><dt>colcon</dt><dd>L'outil qui compile les paquets de <code>src</code> vers <code>install</code>. <a href="#workspace">Voir la leçon</a></dd></div><div><dt>Source</dt><dd>Lire <code>setup.bash</code>, pour que le terminal connaisse tes paquets. <a href="#workspace">Voir la leçon</a></dd></div><div><dt>Launch</dt><dd>Un fichier qui démarre plusieurs nœuds en une commande. <a href="#fichiers">Voir la leçon</a></dd></div><div><dt>Paramètre</dt><dd>Un réglage d'un nœud, souvent écrit dans un fichier YAML. <a href="#fichiers">Voir la leçon</a></dd></div><div><dt>PostgreSQL</dt><dd>La base de données qui garde les lieux et les missions. <a href="#missions">Voir la leçon</a></dd></div></dl>
 <h2 id="glossaire-s2">Les échanges</h2>
 <dl class=glos><div><dt>Message</dt><dd>Une fiche aux cases fixes, envoyée d'un nœud à l'autre. <a href="#ros">Voir la leçon</a></dd></div><div><dt>Topic</dt><dd>Un flux continu. L'émetteur ne sait pas qui écoute. <a href="#ros">Voir la leçon</a></dd></div><div><dt>Publisher, subscriber</dt><dd>Celui qui écrit sur un topic, celui qui le lit. <a href="#noeuds">Voir la leçon</a></dd></div><div><dt>Service</dt><dd>Une question, une réponse immédiate. <a href="#ros">Voir la leçon</a></dd></div><div><dt>Action</dt><dd>Une tâche longue, qu'on peut suivre et annuler. <a href="#ros">Voir la leçon</a></dd></div><div><dt>Callback</dt><dd>Une fonction que ROS appelle quand un message arrive. <a href="#noeuds">Voir la leçon</a></dd></div><div><dt>Remap</dt><dd>Renommer un topic au lancement, avec <code>-r ancien:=nouveau</code>. <a href="#controle">Voir la leçon</a></dd></div><div><dt>Namespace</dt><dd>Un préfixe devant tous les noms d'un robot, comme <code>/robot1</code>. <a href="#flotte">Voir la leçon</a></dd></div></dl>
 <h2 id="glossaire-s3">Le robot et ses repères</h2>
